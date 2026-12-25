@@ -209,8 +209,16 @@ Python tests:
 python3 test_pipeline.py
 ```
 
-The eight tests cover incremental and replay idempotency, replay boundaries,
-invalid windows, rollback, safe reruns, and transient-error retry.
+The nine tests cover row validation, incremental and replay idempotency,
+replay boundaries, invalid windows, rollback, safe reruns, and transient-error
+retry.
+
+Kafka producer and consumer tests (mocked, no broker required):
+
+```bash
+python3 test_kafka_producer.py
+python3 test_kafka_consumer.py
+```
 
 dbt build:
 
@@ -258,7 +266,7 @@ streaming version of the pipeline.
 
 ## Current Status
 
-- Eight automated Python tests passing
+- Nine automated pipeline tests passing, plus mocked Kafka tests
 - dbt build verified with 11 successful checks
 - Local Blob Storage workflow verified with Azurite
 - Real Azure Blob Storage workflow verified in Germany West Central
@@ -286,3 +294,18 @@ configuration, ADF artifacts, Databricks notebooks, and local pipeline code.
 - Add automated end-to-end tests for the cloud workflow
 - Add monitoring dashboards and operational alerts
 - Package the streaming experiment as a repeatable deployment
+
+## Known Limitations
+
+These limitations are known and documented on purpose:
+
+- The incremental run skips late-arriving rows whose `updated_at` is older
+  than the stored watermark; they can only be loaded with a manual replay.
+- A duplicate `order_id` within one local batch stops the run instead of being
+  quarantined.
+- `usp_log_data_quality_run` reports only `PASS` or `WARN`; there is no quality
+  gate with an error-rate threshold before the Databricks job.
+- The validation rules are implemented separately in Python, Azure SQL,
+  PySpark, and the streaming notebooks, and differ slightly (for example,
+  the streaming path rejects an amount of `0`).
+- Monitoring dashboards and alerts are not part of the repository.
